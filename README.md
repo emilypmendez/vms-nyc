@@ -97,6 +97,7 @@ Errors look like `{ "success": false, "error": "…", "statusCode": 422, "detail
 |---|---|---|---|
 | `POST` | `/api/auth/signup` | none | `{ email, password, role, firstName, lastName, organizationName? }`. `role` is `volunteer` or `organization`. Creates the auth user plus the `profiles` row and the `volunteers` or `organizations` row. |
 | `POST` | `/api/auth/login` | none | `{ email, password }` → `{ session, user, role }` |
+| `POST` | `/api/auth/logout` | token | Revokes the current Supabase session. The browser clears its stored token either way. |
 | `GET` | `/api/auth/me` | token | `{ user, profile, role }`. `role` comes from `profiles.role`. |
 
 ### Opportunities (public)
@@ -266,7 +267,6 @@ styles/globals.css     Tailwind and the site-wide light theme
 
 ## Not built yet
 
-- **Log out**: there's no log-out button, and `pages/api/auth/logout.js` is empty. `clearSession()` in `lib/auth.js` exists for when one is added.
 - **Withdrawing an application**: the database and review screen understand a `withdrawn` status, but volunteers can't withdraw yet.
 - **Review notes for volunteers**: notes are internal; `/api/volunteer/applications` doesn't return them.
 - **Organization names for volunteers**: hidden because organization rows are private. Showing just the name would need a narrow view or database function.
