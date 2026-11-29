@@ -68,6 +68,8 @@ Admin accounts can't be created through sign-up; see [Making an admin](#5-making
 | `/` | Everyone | Home page; logged-in users get a "Go to your dashboard" link |
 | `/auth/signup` | Visitors | Create a volunteer or organization account |
 | `/auth/login` | Visitors | Log in; supports `?next=/path` and `?email=` |
+| `/auth/forgot-password` | Visitors | Request a password-reset email |
+| `/auth/reset-password` | Visitors (from the email link) | Set a new password |
 | `/volunteer/browse` | Everyone | Search open opportunities by borough and skill |
 | `/volunteer/opportunity/[id]` | Everyone | Opportunity details and Apply button |
 | `/volunteer/dashboard` | Volunteers | Profile summary and application statuses |
@@ -98,6 +100,7 @@ Errors look like `{ "success": false, "error": "…", "statusCode": 422, "detail
 | `POST` | `/api/auth/signup` | none | `{ email, password, role, firstName, lastName, organizationName? }`. `role` is `volunteer` or `organization`. Creates the auth user plus the `profiles` row and the `volunteers` or `organizations` row. |
 | `POST` | `/api/auth/login` | none | `{ email, password }` → `{ session, user, role }` |
 | `GET` | `/api/auth/me` | token | `{ user, profile, role }`. `role` comes from `profiles.role`. |
+| `POST` | `/api/auth/forgot-password` | none | `{ email }`. Sends a Supabase reset email. Always returns 200 with the same message, so it doesn't reveal whether the account exists. |
 
 ### Opportunities (public)
 
@@ -161,6 +164,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_SUPABASE_URL` | Your project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public "anon" key; every API route uses it with the user's token |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only.** Used only by `/api/auth/signup` to create profile rows before the new user has a session. Never give it a `NEXT_PUBLIC_` prefix and never commit it. |
+| `SITE_URL` | Public base URL of the app, used to build the link in password-reset emails (`<SITE_URL>/auth/reset-password`). Defaults to `http://localhost:3000`. In production, set it to the real URL **and** add `<SITE_URL>/auth/reset-password` to **Supabase → Authentication → URL Configuration → Redirect URLs**. |
 
 `.env.local` is git-ignored.
 

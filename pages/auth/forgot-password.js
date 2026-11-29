@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
+import { fetchApi } from '../../lib/fetchApi';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -15,19 +16,11 @@ export default function ForgotPasswordPage() {
     setMessage('');
 
     try {
-      const response = await fetch('/api/auth/forgot-password', {
+      const result = await fetchApi('/api/auth/forgot-password', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email: email.trim() }),
+        body: { email: email.trim() },
+        auth: false,
       });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || 'Request failed');
-      }
 
       setMessage(result.message);
     } catch (err) {

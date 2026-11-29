@@ -1,9 +1,11 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { createClient } from '@supabase/supabase-js';
 
 export default function ResetPasswordPage() {
+  const router = useRouter();
   const supabaseRef = useRef(null);
 
   const [verified, setVerified] = useState(false);
@@ -19,6 +21,7 @@ export default function ResetPasswordPage() {
       window.location.hash.slice(1)
     );
 
+    const hasHash = params.toString() !== '';
     const isRecoveryLink =
       params.get('type') === 'recovery' &&
       Boolean(params.get('access_token'));
@@ -31,6 +34,9 @@ export default function ResetPasswordPage() {
           persistSession: true,
           detectSessionInUrl: true,
           storageKey: 'vms-password-recovery',
+          // sessionStorage, not localStorage: the recovery session survives a
+          // reload of this tab but is gone once the tab is closed.
+          storage: window.sessionStorage,
         },
       }
     );
@@ -39,18 +45,20 @@ export default function ResetPasswordPage() {
 
     const { data: { subscription } } =
       supabase.auth.onAuthStateChange((event, session) => {
-        if (
-          event === 'PASSWORD_RECOVERY' &&
-          session &&
-          isRecoveryLink
-        ) {
+        if (event === 'PASSWORD_RECOVERY' && session) {
           setVerified(true);
           setChecking(false);
           setError('');
         } else if (event === 'INITIAL_SESSION') {
           setChecking(false);
 
-          if (!isRecoveryLink) {
+          // Fresh link: the session came from a recovery hash.
+          // Reload: the hash is gone, but the recovery session is in
+          // this tab's sessionStorage (only this page writes that key).
+          if (session && (isRecoveryLink || !hasHash)) {
+            setVerified(true);
+            setError('');
+          } else {
             setError(
               'Please open the password reset link from your email.'
             );
@@ -62,6 +70,20 @@ export default function ResetPasswordPage() {
       subscription.unsubscribe();
     };
   }, []);
+
+  // End the recovery session if the user navigates away without resetting.
+  // (Done on route change rather than in the effect cleanup, which also runs
+  // on React Strict Mode's dev-only remount.)
+  useEffect(() => {
+    function endRecoverySession() {
+      supabaseRef.current?.auth.signOut({ scope: 'local' });
+    }
+
+    router.events.on('routeChangeStart', endRecoverySession);
+    return () => {
+      router.events.off('routeChangeStart', endRecoverySession);
+    };
+  }, [router.events]);
 
   async function handleSubmit(e) {
     e.preventDefault();
