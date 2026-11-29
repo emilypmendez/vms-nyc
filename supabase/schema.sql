@@ -4,7 +4,10 @@
 
 -- Schema-only snapshot; no application row data.
 
--- Review before using for database restoration.
+-- DOCUMENTATION ONLY, NOT A RESTORE SCRIPT. It hasn't been run against an
+-- empty database, and some statements (e.g. CREATE EXTENSION without
+-- IF NOT EXISTS) fail on a project that already has them. Make schema
+-- changes through supabase/migrations/ and re-export this snapshot.
 
 -- ===== SCHEMA =====
 COMMENT ON SCHEMA "public" IS 'standard public schema';

@@ -207,7 +207,11 @@ They'll land on `/admin/dashboard` the next time they log in.
 
 ## Database
 
-The schema isn't in this repo yet. The code expects these Supabase tables, with Row Level Security turned on:
+[`supabase/schema.sql`](supabase/schema.sql) is a schema-only snapshot of the live Supabase `public` schema (tables, relationships, RLS policies, functions and grants), exported on November 27, 2026. It holds no user records or application data.
+
+It is **documentation, not a restore script**: it hasn't been tested against an empty database, and statements like `CREATE EXTENSION` (no `IF NOT EXISTS`) fail on a Supabase project that already has them. To change the database, keep using the SQL files in `supabase/migrations/` and `supabase/week3_policies.sql`, then re-export the snapshot so it stays current.
+
+The code expects these Supabase tables, with Row Level Security turned on (the snapshot also has a `volunteer_history` table that the app doesn't use yet):
 
 | Table | Key columns |
 |---|---|
@@ -283,21 +287,3 @@ styles/globals.css     Tailwind and the site-wide light theme
 | `/api/auth/me` returns `profile: null`, or role-protected pages bounce you | Run `supabase/week3_policies.sql`. The role falls back to `user_metadata.role` if the profile can't be read. |
 | Signup fails with "Server is missing SUPABASE_SERVICE_ROLE_KEY" | Add `SUPABASE_SERVICE_ROLE_KEY` to `.env.local` and restart the dev server. |
 | "new row violates row-level security policy" | The route is querying without the user's token. Use `authenticate(req)` from `lib/supabase.js`. |
-
-## Database Schema
-
-The VMS-NYC application uses Supabase PostgreSQL.
-
-A snapshot of the live public database schema is available here:
-
-[supabase/schema.sql](supabase/schema.sql)
-
-The schema includes:
-- Database table definitions and relationships
-- Row Level Security (RLS) policies
-- Database functions
-- Permissions and grants
-
-The schema was exported from the Supabase project on November 27, 2026.
-
-**Note:** This is a schema-only snapshot for documentation and review. It does not include user records or application data and has not been validated as a complete database restoration script.
