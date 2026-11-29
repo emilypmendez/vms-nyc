@@ -207,7 +207,11 @@ They'll land on `/admin/dashboard` the next time they log in.
 
 ## Database
 
-The schema isn't in this repo yet. The code expects these Supabase tables, with Row Level Security turned on:
+[`supabase/schema.sql`](supabase/schema.sql) is a schema-only snapshot of the live Supabase `public` schema (tables, relationships, RLS policies, functions and grants), exported on November 27, 2026. It holds no user records or application data.
+
+It is **documentation, not a restore script**: it hasn't been tested against an empty database, and statements like `CREATE EXTENSION` (no `IF NOT EXISTS`) fail on a Supabase project that already has them. To change the database, keep using the SQL files in `supabase/migrations/` and `supabase/week3_policies.sql`, then re-export the snapshot so it stays current.
+
+The code expects these Supabase tables, with Row Level Security turned on (the snapshot also has a `volunteer_history` table that the app doesn't use yet):
 
 | Table | Key columns |
 |---|---|
