@@ -54,27 +54,30 @@ export default function Layout({ children }) {
     };
   }, [router.events]);
 
-  
-async function handleLogout() {
+  async function handleLogout() {
     let revokeError = null;
-  
+
     try {
       // Ask Supabase to revoke the current session
       await fetchApi('/api/auth/logout', {
         method: 'POST',
       });
     } catch (error) {
-      console.error('Server logout failed:', error);
-      revokeError = error;
+      // A 401 means the token had already expired or been revoked, so there
+      // is no server session left to end; only warn about real failures.
+      if (error.status !== 401) {
+        console.error('Server logout failed:', error);
+        revokeError = error;
+      }
     } finally {
       // Always clear the browser session
       clearSession();
       setRole(null);
-  
+
       window.dispatchEvent(new Event('vms-auth-changed'));
-  
+
       await router.replace('/');
-  
+
       if (revokeError) {
         window.alert(
           'You have been logged out of this browser, ' +
@@ -83,13 +86,15 @@ async function handleLogout() {
       }
     }
   }
-  
+
   const links = roleLinks[role] || [
     { label: 'Browse opportunities', href: '/volunteer/browse' },
   ];
 
   return (
-    <>
+    // Flex column so pages can use `flex-1` to fill the space under the header
+    // (a page-level `min-h-screen` would add the header's height as a scrollbar).
+    <div className="min-h-screen flex flex-col">
       <header className="bg-white border-b border-gray-200">
         <nav
           aria-label="Main navigation"
@@ -134,7 +139,7 @@ async function handleLogout() {
         </nav>
       </header>
 
-      {children}
-    </>
+      <div className="flex-1 flex flex-col">{children}</div>
+    </div>
   );
 }
