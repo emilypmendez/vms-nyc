@@ -9,7 +9,7 @@ export default function VolunteerProfilePage() {
       <Head>
         <title>Edit Profile</title>
       </Head>
-      <main className="min-h-screen bg-gray-50">
+      <main className="flex-1 bg-gray-50">
         <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-8">
           <Link
             href="/volunteer/dashboard"
