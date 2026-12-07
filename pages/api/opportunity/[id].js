@@ -1,11 +1,12 @@
-import { getBearerToken, getSupabase, sendError } from '../../../lib/supabase';
+import { getOptionalSupabase, sendError } from '../../../lib/supabase';
 import { formatOpportunity } from '../../../lib/opportunity';
 
 // GET /api/opportunity/:id -> public opportunity detail (no auth required)
 //
 // RLS (`opportunities_public_read`) only returns open opportunities, unless the
-// caller is the owning organization. If a token is sent, we pass it on so an
-// org can also preview its own filled or closed opportunities.
+// caller is the owning organization. If a valid token is sent, we pass it on so
+// an org can also preview its own filled or closed opportunities. An invalid or
+// expired token is treated as anonymous, so the public detail still loads.
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
@@ -13,7 +14,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const supabase = getSupabase(getBearerToken(req));
+    const supabase = await getOptionalSupabase(req);
 
     const { data, error } = await supabase
       .from('opportunities')
