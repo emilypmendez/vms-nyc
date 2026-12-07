@@ -1,12 +1,15 @@
-
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { fetchApi } from '../../lib/fetchApi';
 
-// Apply button for the volunteer opportunity detail page.
-// F-03: Check existing applications before enabling the button.
-
+// "Apply" button for the volunteer opportunity detail page.
+// F-03: checks the volunteer's existing applications before enabling the button.
+// Props:
+//   opportunityId  - required
+//   disabled       - e.g. when the opportunity isn't open
+//   redirectTo     - where to send the volunteer after applying (null to stay)
+//   onApplied(app) - optional callback with { applicationId, status, appliedAt }
 export default function OpportunityApplyButton({
   opportunityId,
   disabled = false,
@@ -17,6 +20,13 @@ export default function OpportunityApplyButton({
 
   const [state, setState] = useState('checking');
   const [error, setError] = useState('');
+  const [checkAttempt, setCheckAttempt] = useState(0);
+
+  const goToLogin = () =>
+    router.push({
+      pathname: '/auth/login',
+      query: { next: router.asPath },
+    });
 
   // Check whether the volunteer already applied.
   useEffect(() => {
@@ -40,8 +50,14 @@ export default function OpportunityApplyButton({
 
         setState(alreadyApplied ? 'already' : 'idle');
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
+
+        // Expired or invalid session: send them to log in, as apply() does.
+        if (err.status === 401) {
+          goToLogin();
+          return;
+        }
 
         setError(
           'Unable to check your application history.'
@@ -52,16 +68,21 @@ export default function OpportunityApplyButton({
     return () => {
       active = false;
     };
-  }, [opportunityId]);
+    // goToLogin only reads the current route; re-running on route changes isn't wanted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opportunityId, checkAttempt]);
+
+  const retryCheck = () => {
+    setError('');
+    setState('checking');
+    setCheckAttempt((n) => n + 1);
+  };
 
   const apply = async () => {
     const token = localStorage.getItem('token');
 
     if (!token) {
-      router.push({
-        pathname: '/auth/login',
-        query: { next: router.asPath },
-      });
+      goToLogin();
       return;
     }
 
@@ -81,10 +102,7 @@ export default function OpportunityApplyButton({
       const result = await res.json();
 
       if (res.status === 401) {
-        router.push({
-          pathname: '/auth/login',
-          query: { next: router.asPath },
-        });
+        goToLogin();
         return;
       }
 
@@ -186,7 +204,7 @@ export default function OpportunityApplyButton({
 
         <button
           type="button"
-          onClick={() => router.reload()}
+          onClick={retryCheck}
           className="text-blue-600 underline text-sm"
         >
           Try again
